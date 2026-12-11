@@ -74,7 +74,9 @@ textarea:focus{outline:none;border-color:var(--gold2);background:#fff}
 .finish p{color:#c9cfda;margin:0 0 16px;font-size:15px}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 button{font:600 16px var(--sans);border-radius:6px;padding:14px 20px;cursor:pointer;border:1px solid transparent}
-.b-wa{background:linear-gradient(180deg,#e2c27a,#b98a35);color:#141a24;flex:1 1 220px}
+.b-mail{background:linear-gradient(180deg,#e2c27a,#b98a35);color:#141a24;flex:1 1 100%}
+.b-mail[disabled]{opacity:.6;cursor:wait}
+.b-wa{background:transparent;color:var(--ivory);border-color:#4a5468;flex:1 1 200px}
 .b-copy{background:transparent;color:var(--ivory);border-color:#4a5468;flex:1 1 160px}
 .b-clear{background:none;border:none;color:var(--slate);font-weight:500;font-size:14px;padding:8px 0;text-decoration:underline}
 .status{font-size:14px;color:#ecd28f;margin-top:12px;min-height:20px}
@@ -112,9 +114,10 @@ footer b{font-family:var(--serif);letter-spacing:.35em;color:var(--gold2);font-w
 
   <div class="finish">
     <h2>Thank you.</h2>
-    <p>Tap the gold button: WhatsApp opens with all your answers written out. Choose our chat and press send. After we receive them, we send you a one-page proposal: pages, features, price and timeline.</p>
+    <p>Tap the gold button and your answers are sent to us by email. You can also send them on WhatsApp. After we receive them, we send you a one-page proposal: pages, features, price and timeline.</p>
     <div class="btns">
-      <button type="button" class="b-wa" id="sendWa">Send my answers on WhatsApp</button>
+      <button type="button" class="b-mail" id="sendMail">Send my answers by email</button>
+      <button type="button" class="b-wa" id="sendWa">Send on WhatsApp</button>
       <button type="button" class="b-copy" id="copyBtn">Copy answers</button>
     </div>
     <div class="missing" id="missing"></div>
@@ -256,6 +259,22 @@ document.getElementById("sendWa").addEventListener("click",()=>{
   status.textContent="Opening WhatsApp... If it does not open, tap Copy answers and paste them in our chat.";
   const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener";
   document.body.appendChild(a); a.click(); a.remove();
+});
+document.getElementById("sendMail").addEventListener("click",async()=>{
+  showMissing();
+  const btn=document.getElementById("sendMail");
+  const first=(read(all[0]).text||"New client").split(/[-\n]/)[0].trim().slice(0,60);
+  btn.disabled=true; btn.textContent="Sending..."; status.textContent="";
+  try{
+    const r=await fetch("https://formsubmit.co/ajax/contact@pathcog.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({_subject:"Website brief: "+first,_template:"box",_captcha:"false",business:first,answers:summary()})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&String(j.success)!=="false"){btn.textContent="Sent \u2713"; status.textContent="Thank you! Your answers were sent. We will contact you soon."}
+    else throw new Error(j.message||("HTTP "+r.status));
+  }catch(e){
+    btn.disabled=false; btn.textContent="Send my answers by email";
+    status.textContent="Email could not be sent right now. Please tap Send on WhatsApp, or Copy answers and email them to contact@pathcog.com.";
+  }
 });
 document.getElementById("copyBtn").addEventListener("click",async()=>{
   showMissing();
